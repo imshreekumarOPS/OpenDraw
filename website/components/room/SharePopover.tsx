@@ -62,7 +62,7 @@ export function SharePopover({ roomCode }: SharePopoverProps) {
             variant="outline"
           >
             <Share2 className="w-4 h-4" />
-            Share Room
+            <span className="hidden sm:inline">Share Room</span>
           </Button>
         }
       />

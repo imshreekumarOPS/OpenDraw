@@ -4,6 +4,8 @@ import React from 'react';
 import { Rect } from 'react-konva';
 import type { RectShape as RectShapeType } from '@/lib/shapes/types';
 
+import { hexToRgba } from '@/lib/utils/hex-utils';
+
 interface RectShapeProps {
   shape: RectShapeType;
   onSelect: () => void;
@@ -12,9 +14,12 @@ interface RectShapeProps {
 }
 
 export function RectShape({ shape, onSelect, onChange, draggable }: RectShapeProps) {
+  const fill = hexToRgba(shape.fill || 'transparent', shape.fillOpacity);
+
   return (
     <Rect
       {...shape}
+      fill={fill}
       draggable={draggable}
       onClick={onSelect}
       onTap={onSelect}

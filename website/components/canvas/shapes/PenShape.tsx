@@ -3,6 +3,7 @@
 import React from 'react';
 import { Line } from 'react-konva';
 import type { PenShape as PenShapeType } from '@/lib/shapes/types';
+import { hexToRgba } from '@/lib/utils/hex-utils';
 
 interface PenShapeProps {
   shape: PenShapeType;
@@ -12,15 +13,19 @@ interface PenShapeProps {
 }
 
 export function PenShape({ shape, onSelect, onChange, draggable }: PenShapeProps) {
+  const fill = hexToRgba(shape.fill || 'transparent', shape.fillOpacity);
+
   return (
     <Line
       {...shape}
+      fill={fill}
       x={0}
       y={0}
       tension={0.5}
       lineCap="round"
       lineJoin="round"
       draggable={draggable}
+      globalCompositeOperation={shape.isEraser ? 'destination-out' : 'source-over'}
       onClick={onSelect}
       onTap={onSelect}
       onDragEnd={(e) => {

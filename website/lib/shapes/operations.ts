@@ -44,3 +44,10 @@ export function getShapes(ydoc: Y.Doc): Shape[] {
   const shapes = ydoc.getArray('shapes');
   return shapes.toArray().map((s: unknown) => (s as Y.Map<unknown>).toJSON() as unknown as Shape);
 }
+
+export function clearCanvas(ydoc: Y.Doc) {
+  const shapes = ydoc.getArray('shapes');
+  ydoc.transact(() => {
+    shapes.delete(0, shapes.length);
+  });
+}

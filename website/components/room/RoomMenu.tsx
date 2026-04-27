@@ -14,12 +14,15 @@ import {
 import { Menu, Download, Trash2, Home } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { exportStageAsPng } from '@/lib/utils/export';
+import { clearCanvas } from '@/lib/shapes/operations';
+import * as Y from 'yjs';
 
 interface RoomMenuProps {
   roomCode: string;
+  ydoc: Y.Doc;
 }
 
-export function RoomMenu({ roomCode }: RoomMenuProps) {
+export function RoomMenu({ roomCode, ydoc }: RoomMenuProps) {
   const router = useRouter();
 
   const handleExport = () => {
@@ -52,7 +55,10 @@ export function RoomMenu({ roomCode }: RoomMenuProps) {
             Export as PNG
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="text-red-600 hover:text-red-700 hover:bg-red-50">
+          <DropdownMenuItem 
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            onClick={() => clearCanvas(ydoc)}
+          >
             <Trash2 className="mr-2 h-4 w-4" />
             Clear Canvas
           </DropdownMenuItem>

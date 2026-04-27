@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** Hex color (e.g. "#FF0000") or the literal "transparent". */
 export const hexColor = z
   .string()
-  .regex(/^(#[0-9A-Fa-f]{6}|transparent)$/);
+  .regex(/^(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{8}|transparent)$/);
 
 /** Allowed tool/shape identifiers. */
 export const ShapeType = z.enum([
@@ -26,8 +26,10 @@ const ShapeBase = z.object({
   stroke:      hexColor,
   strokeWidth: ShapeStrokeWidth,
   fill:        hexColor.optional(),
+  fillOpacity: z.number().min(0).max(1).default(1),
   createdBy:   z.string().min(1).max(30),
   createdAt:   z.number().int().positive(),
+  isEraser:    z.boolean().optional(),
 });
 
 /** Full discriminated union for Shape. */

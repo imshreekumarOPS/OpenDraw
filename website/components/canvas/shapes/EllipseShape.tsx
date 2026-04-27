@@ -3,6 +3,7 @@
 import React from 'react';
 import { Circle } from 'react-konva';
 import type { EllipseShape as EllipseShapeType } from '@/lib/shapes/types';
+import { hexToRgba } from '@/lib/utils/hex-utils';
 
 interface EllipseShapeProps {
   shape: EllipseShapeType;
@@ -12,9 +13,12 @@ interface EllipseShapeProps {
 }
 
 export function EllipseShape({ shape, onSelect, onChange, draggable }: EllipseShapeProps) {
+  const fill = hexToRgba(shape.fill || 'transparent', shape.fillOpacity);
+
   return (
     <Circle
       {...shape}
+      fill={fill}
       radius={Math.abs(shape.width) / 2}
       draggable={draggable}
       onClick={onSelect}

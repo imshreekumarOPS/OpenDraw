@@ -123,15 +123,30 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Prevent browser-level scroll/zoom on touch — canvas handles gestures */
+    overscroll-behavior: none;
+    touch-action: none;
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+    height: 100%;
   }
   html {
     @apply font-sans;
+    overscroll-behavior: none;
   }
 }
 
 @layer utilities {
   .animate-float {
     animation: float 6s ease-in-out infinite;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 

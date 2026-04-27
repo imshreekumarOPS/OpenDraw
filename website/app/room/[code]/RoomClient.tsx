@@ -100,25 +100,27 @@ export function RoomClient({ roomCode, initialRoomData }: RoomClientProps) {
   if (!ydoc || !provider) return null;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#FEFCF8]">
+    <div className="bg-[#FEFCF8]" style={{ position: 'fixed', inset: 0, overflow: 'hidden', touchAction: 'none' }}>
       {/* Canvas */}
       <CanvasStage ydoc={ydoc} provider={provider} />
 
-      {/* Overlays */}
-      <div className="absolute top-6 left-6 flex items-center gap-4 z-50">
-        <div className="bg-white/80 backdrop-blur-md px-4 py-2 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-3">
-          <div className="font-bold text-indigo-600">#{roomCode}</div>
-          <div className="w-px h-4 bg-stone-200"></div>
-          <div className="text-sm font-medium text-stone-600 truncate max-w-[200px]">
-            {initialRoomData.title}
+      {/* Header Overlay */}
+      <div className="absolute top-4 left-4 right-4 z-50 flex items-center justify-between pointer-events-none">
+        <div className="flex items-center gap-2 pointer-events-auto overflow-hidden">
+          <div className="bg-white/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-stone-200 shadow-sm flex items-center gap-2 min-w-0">
+            <div className="font-bold text-indigo-600 text-xs sm:text-base">#{roomCode}</div>
+            <div className="w-px h-3 bg-stone-200"></div>
+            <div className="text-xs sm:text-sm font-medium text-stone-600 truncate max-w-[80px] sm:max-w-[200px]">
+              {initialRoomData.title}
+            </div>
           </div>
+          <PresenceBar provider={provider} />
         </div>
-        <PresenceBar provider={provider} />
-      </div>
 
-      <div className="absolute top-6 right-6 z-50 flex items-center gap-3">
-        <SharePopover roomCode={roomCode} />
-        <RoomMenu roomCode={roomCode} />
+        <div className="flex items-center gap-2 pointer-events-auto shrink-0">
+          <SharePopover roomCode={roomCode} />
+          <RoomMenu roomCode={roomCode} ydoc={ydoc} />
+        </div>
       </div>
 
       <div className="absolute bottom-10 right-6 z-50">
