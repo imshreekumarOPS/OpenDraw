@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+
+/// A collaborative whiteboard session. Identified by a short 6-char code (human-friendly).
+model Room {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  code            String         @unique                 // e.g. "4F2A9K" — used in URLs
+  title           String         @default("Untitled Room")
+  hostDisplayName String?                                // display name of the user who created it
+  ownerId         String?                                // Phase 2: FK to User.id
+  isLocked        Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  lastActiveAt    DateTime       @default(now())
+
+  snapshots       RoomSnapshot[]
+
+  @@map("rooms")
+}
+
+/// Periodic snapshot of a Room's Y.Doc state for persistence.
+model RoomSnapshot {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId      String   @db.ObjectId
+  /// Binary Y.Doc state stored as MongoDB Binary.
+  ydocState   Bytes
+  /// Number of shapes in the snapshot (for quick UI display without deserializing).
+  shapeCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  /// Optional label for manual snapshots.
+  label       String?
+
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@map("room_snapshots")
+}
