@@ -8,19 +8,23 @@ import { hexToRgba } from '@/lib/utils/hex-utils';
 
 interface RectShapeProps {
   shape: RectShapeType;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
   onChange: (updates: Partial<RectShapeType>) => void;
-  draggable: boolean;
+  [key: string]: any;
 }
 
-export function RectShape({ shape, onSelect, onChange, draggable }: RectShapeProps) {
+export function RectShape({ shape, onSelect, onChange, ...props }: RectShapeProps) {
   const fill = hexToRgba(shape.fill || 'transparent', shape.fillOpacity);
+  const stroke = hexToRgba(shape.stroke, shape.strokeOpacity);
 
   return (
     <Rect
       {...shape}
+      stroke={stroke}
+      width={Math.max(1, Math.abs(shape.width))}
+      height={Math.max(1, Math.abs(shape.height))}
       fill={fill}
-      draggable={draggable}
+      {...props}
       onClick={onSelect}
       onTap={onSelect}
       onDragEnd={(e) => {
@@ -37,8 +41,8 @@ export function RectShape({ shape, onSelect, onChange, draggable }: RectShapePro
         onChange({
           x: node.x(),
           y: node.y(),
-          width: Math.max(5, node.width() * scaleX),
-          height: Math.max(5, node.height() * scaleY),
+          width: Math.max(5, Math.abs(node.width() * scaleX)),
+          height: Math.max(5, Math.abs(node.height() * scaleY)),
           rotation: node.rotation(),
         });
       }}

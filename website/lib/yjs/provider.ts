@@ -1,5 +1,7 @@
 import * as Y from 'yjs';
+// @ts-ignore
 import { WebsocketProvider } from 'y-websocket';
+// @ts-ignore
 import { IndexeddbPersistence } from 'y-indexeddb';
 
 export function createYjsProvider(roomCode: string, userId: string) {

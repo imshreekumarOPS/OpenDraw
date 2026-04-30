@@ -3,19 +3,23 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { QrCode, Copy, Check, Share2, Info } from 'lucide-react';
+import { QrCode, Copy, Check, Share2, Info, Monitor, MonitorOff } from 'lucide-react';
 import QRCode from 'qrcode';
 import { toast } from 'sonner';
 import Image from 'next/image';
+import { useFollowStore } from '@/lib/store/follow-store';
 
 interface SharePopoverProps {
   roomCode: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  provider?: any;
 }
 
-export function SharePopover({ roomCode }: SharePopoverProps) {
+export function SharePopover({ roomCode, provider }: SharePopoverProps) {
   const [qrUrl, setQrUrl] = useState('');
   const [lanIps, setLanIps] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const { isPresenting, startPresenting, stopPresenting } = useFollowStore();
 
   useEffect(() => {
     // Get LAN IPs from API
@@ -53,6 +57,24 @@ export function SharePopover({ roomCode }: SharePopoverProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleTogglePresentation = () => {
+    if (isPresenting) {
+      stopPresenting();
+      // Update awareness
+      if (provider) {
+        provider.awareness.setLocalStateField('isPresenting', false);
+      }
+      toast.info('Presentation mode ended');
+    } else {
+      startPresenting();
+      // Update awareness so all clients see this user is presenting
+      if (provider) {
+        provider.awareness.setLocalStateField('isPresenting', true);
+      }
+      toast.success('Everyone is now following your viewport');
+    }
+  };
+
   return (
     <Popover>
       <PopoverTrigger 
@@ -67,6 +89,39 @@ export function SharePopover({ roomCode }: SharePopoverProps) {
         }
       />
       <PopoverContent className="w-80 p-0 overflow-hidden rounded-3xl shadow-2xl border-stone-100" align="end">
+        {/* Presentation Mode Section */}
+        <div className="p-4 border-b border-stone-100">
+          <button
+            id="toggle-presentation-mode"
+            onClick={handleTogglePresentation}
+            className={`w-full flex items-center gap-3 p-3 rounded-2xl transition-all duration-200 ${
+              isPresenting
+                ? 'bg-violet-100 border border-violet-200 text-violet-700 hover:bg-violet-50'
+                : 'bg-stone-50 border border-stone-100 text-stone-700 hover:bg-indigo-50 hover:border-indigo-100 hover:text-indigo-700'
+            }`}
+          >
+            {isPresenting ? (
+              <MonitorOff className="w-5 h-5 shrink-0" />
+            ) : (
+              <Monitor className="w-5 h-5 shrink-0" />
+            )}
+            <div className="text-left">
+              <div className="font-bold text-sm">
+                {isPresenting ? 'Stop Presenting' : 'Everyone Follow Me'}
+              </div>
+              <div className="text-xs opacity-70">
+                {isPresenting
+                  ? 'Release everyone from your viewport'
+                  : 'Lock all viewers to your screen'
+                }
+              </div>
+            </div>
+            {isPresenting && (
+              <span className="ml-auto w-2.5 h-2.5 rounded-full bg-violet-500 animate-pulse shrink-0" />
+            )}
+          </button>
+        </div>
+
         <div className="p-6 space-y-6">
           <div className="space-y-1">
             <h3 className="font-bold text-lg">Invite Others</h3>

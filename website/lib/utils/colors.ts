@@ -22,6 +22,15 @@ export const SHAPE_COLORS = [
   'transparent',
 ];
 
+export const STICKY_COLORS = [
+  '#fef08a', // yellow (amber-200)
+  '#bfdbfe', // blue (blue-200)
+  '#bbf7d0', // green (emerald-200)
+  '#fbcfe8', // pink (pink-200)
+  '#ffedd5', // orange (orange-200)
+  '#e9d5ff', // purple (purple-200)
+];
+
 export function getRandomColor(): string {
   return USER_COLORS[Math.floor(Math.random() * USER_COLORS.length)];
 }

@@ -7,19 +7,22 @@ import useImage from 'use-image';
 
 interface ImageShapeProps {
   shape: ImageShapeType;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
   onChange: (updates: Partial<ImageShapeType>) => void;
-  draggable: boolean;
+  [key: string]: any;
 }
 
-export function ImageShape({ shape, onSelect, onChange, draggable }: ImageShapeProps) {
+export function ImageShape({ shape, onSelect, onChange, ...props }: ImageShapeProps) {
   const [image] = useImage(shape.src);
 
   return (
     <KonvaImage
       {...shape}
+      width={Math.abs(shape.width)}
+      height={Math.abs(shape.height)}
       image={image}
-      draggable={draggable}
+      opacity={shape.strokeOpacity}
+      {...props}
       onClick={onSelect}
       onTap={onSelect}
       onDragEnd={(e) => {
@@ -36,8 +39,8 @@ export function ImageShape({ shape, onSelect, onChange, draggable }: ImageShapeP
         onChange({
           x: node.x(),
           y: node.y(),
-          width: node.width() * scaleX,
-          height: node.height() * scaleY,
+          width: Math.abs(node.width() * scaleX),
+          height: Math.abs(node.height() * scaleY),
           rotation: node.rotation(),
         });
       }}

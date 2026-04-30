@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
-  devIndicators: {
-    appIsrStatus: false,
-  },
   // Allow all standard private LAN subnets so any device on the local
   // network (iPads, phones, other laptops) can access the dev server.
   // allowedDevOrigins is a TOP-LEVEL key in Next.js 16+ (not inside experimental).
@@ -42,6 +39,7 @@ const nextConfig: NextConfig = {
     };
     return config;
   },
+  turbopack: {},
 };
 
 export default nextConfig;

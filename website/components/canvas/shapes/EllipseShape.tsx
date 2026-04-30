@@ -1,26 +1,29 @@
 'use client';
 
 import React from 'react';
-import { Circle } from 'react-konva';
+import { Ellipse } from 'react-konva';
 import type { EllipseShape as EllipseShapeType } from '@/lib/shapes/types';
 import { hexToRgba } from '@/lib/utils/hex-utils';
 
 interface EllipseShapeProps {
   shape: EllipseShapeType;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
   onChange: (updates: Partial<EllipseShapeType>) => void;
-  draggable: boolean;
+  [key: string]: any;
 }
 
-export function EllipseShape({ shape, onSelect, onChange, draggable }: EllipseShapeProps) {
+export function EllipseShape({ shape, onSelect, onChange, ...props }: EllipseShapeProps) {
   const fill = hexToRgba(shape.fill || 'transparent', shape.fillOpacity);
+  const stroke = hexToRgba(shape.stroke, shape.strokeOpacity);
 
   return (
-    <Circle
+    <Ellipse
       {...shape}
+      stroke={stroke}
       fill={fill}
-      radius={Math.abs(shape.width) / 2}
-      draggable={draggable}
+      radiusX={Math.abs(shape.width) / 2}
+      radiusY={Math.abs(shape.height) / 2}
+      {...props}
       onClick={onSelect}
       onTap={onSelect}
       onDragEnd={(e) => {
@@ -37,8 +40,8 @@ export function EllipseShape({ shape, onSelect, onChange, draggable }: EllipseSh
         onChange({
           x: node.x(),
           y: node.y(),
-          width: Math.max(5, node.width() * scaleX),
-          height: Math.max(5, node.height() * scaleY),
+          width: Math.max(5, Math.abs(node.width() * scaleX)),
+          height: Math.max(5, Math.abs(node.height() * scaleY)),
           rotation: node.rotation(),
         });
       }}

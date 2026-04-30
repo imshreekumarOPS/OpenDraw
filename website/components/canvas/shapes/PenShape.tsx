@@ -2,18 +2,20 @@
 
 import React from 'react';
 import { Line } from 'react-konva';
-import type { PenShape as PenShapeType } from '@/lib/shapes/types';
+import type { PenShape as PenShapeType, HighlighterShape } from '@/lib/shapes/types';
 import { hexToRgba } from '@/lib/utils/hex-utils';
+import { getSmoothingTension } from '@/lib/utils/points';
 
 interface PenShapeProps {
-  shape: PenShapeType;
-  onSelect: () => void;
-  onChange: (updates: Partial<PenShapeType>) => void;
-  draggable: boolean;
+  shape: PenShapeType | HighlighterShape;
+  onSelect: (e?: any) => void;
+  onChange: (updates: Partial<PenShapeType | HighlighterShape>) => void;
+  [key: string]: any;
 }
 
-export function PenShape({ shape, onSelect, onChange, draggable }: PenShapeProps) {
+export function PenShape({ shape, onSelect, onChange, ...props }: PenShapeProps) {
   const fill = hexToRgba(shape.fill || 'transparent', shape.fillOpacity);
+  const tension = getSmoothingTension(shape.smoothing ?? 1);
 
   return (
     <Line
@@ -21,11 +23,16 @@ export function PenShape({ shape, onSelect, onChange, draggable }: PenShapeProps
       fill={fill}
       x={0}
       y={0}
-      tension={0.5}
+      tension={tension}
       lineCap="round"
       lineJoin="round"
-      draggable={draggable}
-      globalCompositeOperation={shape.isEraser ? 'destination-out' : 'source-over'}
+      {...props}
+      opacity={shape.strokeOpacity ?? (shape.type === 'highlighter' ? 0.4 : 1)}
+      globalCompositeOperation={
+        shape.isEraser 
+          ? 'destination-out' 
+          : (shape.type === 'highlighter' ? 'multiply' : 'source-over')
+      }
       onClick={onSelect}
       onTap={onSelect}
       onDragEnd={(e) => {

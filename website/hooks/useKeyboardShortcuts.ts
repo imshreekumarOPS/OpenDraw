@@ -37,7 +37,10 @@ export function useKeyboardShortcuts(undoManager?: { undo: () => void; redo: () 
         case 'a': setTool('arrow'); break;
         case 't': setTool('text'); break;
         case 'e': setTool('eraser'); break;
-        case 'h': setTool('hand'); break;
+        case 'h': 
+          if (e.shiftKey) setTool('highlighter');
+          else setTool('hand');
+          break;
       }
     };
 

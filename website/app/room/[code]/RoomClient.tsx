@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createYjsProvider } from '@/lib/yjs/provider';
 import { useUserStore } from '@/lib/store/user-store';
 import { useToolStore } from '@/lib/store/tool-store';
 import { useViewportStore } from '@/lib/store/viewport-store';
+import { useFollowStore } from '@/lib/store/follow-store';
 import { CanvasStage } from '@/components/canvas/CanvasStage';
 import { Toolbar } from '@/components/canvas/Toolbar';
 import { SharePopover } from '@/components/room/SharePopover';
 import { PresenceBar } from '@/components/canvas/PresenceBar';
 import { ZoomControls } from '@/components/canvas/ZoomControls';
+import { CanvasSettings } from '@/components/canvas/CanvasSettings';
 import { RoomMenu } from '@/components/room/RoomMenu';
+import { FollowBanner } from '@/components/canvas/FollowBanner';
+import { ShortcutsDialog } from '@/components/canvas/ShortcutsDialog';
 import { createUndoManager } from '@/lib/yjs/undo';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import * as Y from 'yjs';
@@ -27,6 +31,13 @@ export function RoomClient({ roomCode, initialRoomData }: RoomClientProps) {
   const [provider, setProvider] = useState<any>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [undoManager, setUndoManager] = useState<any>(null);
+
+  // Follow mode
+  const { followingUserId, isPresenting, startFollowing, stopFollowing, stopPresenting } = useFollowStore();
+  const { setViewport } = useViewportStore();
+  const followIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [followedUser, setFollowedUser] = useState<{ displayName: string; color: string } | null>(null);
+  const [isFollowFromPresentation, setIsFollowFromPresentation] = useState(false);
 
   useKeyboardShortcuts(undoManager);
 
@@ -58,6 +69,8 @@ export function RoomClient({ roomCode, initialRoomData }: RoomClientProps) {
       color,
       cursor: null,
       activeTool: 'select',
+      viewport: { x: 0, y: 0, scale: 1 },
+      isPresenting: false,
     });
 
     return () => {
@@ -65,6 +78,146 @@ export function RoomClient({ roomCode, initialRoomData }: RoomClientProps) {
       newYdoc.destroy();
     };
   }, [roomCode, userId, displayName, color]);
+
+  // ─── Broadcast local viewport to awareness ─────────────────────────────────
+  useEffect(() => {
+    if (!provider) return;
+    const unsub = useViewportStore.subscribe((state) => {
+      // Only broadcast if we're NOT following someone (avoid feedback loop)
+      if (!useFollowStore.getState().followingUserId) {
+        provider.awareness.setLocalStateField('viewport', {
+          x: state.x,
+          y: state.y,
+          scale: state.scale,
+        });
+      }
+    });
+    return unsub;
+  }, [provider]);
+
+  // ─── Listen for presenter in awareness → auto-follow ───────────────────────
+  useEffect(() => {
+    if (!provider) return;
+
+    const handleAwarenessChange = () => {
+      const states = Array.from(provider.awareness.getStates().entries()) as [number, any][];
+      
+      // Find if anyone is presenting (not us)
+      const presenterEntry = states.find(
+        ([clientId, state]) =>
+          clientId !== provider.awareness.clientID &&
+          state.isPresenting === true &&
+          state.userId !== userId
+      );
+
+      const followStore = useFollowStore.getState();
+
+      if (presenterEntry) {
+        const [, presenterState] = presenterEntry;
+        // Auto-follow the presenter (unless we are presenting ourselves)
+        if (!followStore.isPresenting && followStore.followingUserId !== presenterState.userId) {
+          useFollowStore.getState().startFollowing(presenterState.userId);
+          setIsFollowFromPresentation(true);
+          toast.info(`📺 ${presenterState.displayName || 'Someone'} started presenting`);
+        }
+      } else {
+        // No one is presenting anymore
+        if (isFollowFromPresentation && followStore.followingUserId) {
+          useFollowStore.getState().stopFollowing();
+          setIsFollowFromPresentation(false);
+          toast.info('Presentation ended');
+        }
+      }
+    };
+
+    provider.awareness.on('change', handleAwarenessChange);
+    return () => provider.awareness.off('change', handleAwarenessChange);
+  }, [provider, userId, isFollowFromPresentation]);
+
+  // ─── Sync viewport from followed user ──────────────────────────────────────
+  useEffect(() => {
+    if (!provider || !followingUserId) {
+      // Clean up interval
+      if (followIntervalRef.current) {
+        clearInterval(followIntervalRef.current);
+        followIntervalRef.current = null;
+      }
+      setFollowedUser(null);
+      return;
+    }
+
+    // Poll awareness at ~30fps for smooth viewport tracking
+    const syncViewport = () => {
+      const states = Array.from(provider.awareness.getStates().values()) as any[];
+      const target = states.find((s) => s.userId === followingUserId);
+      
+      if (target) {
+        // Update followed user info for the banner
+        setFollowedUser({
+          displayName: target.displayName || 'Anonymous',
+          color: target.color || '#6366f1',
+        });
+
+        // Sync viewport
+        if (target.viewport) {
+          setViewport({
+            x: target.viewport.x,
+            y: target.viewport.y,
+            scale: target.viewport.scale,
+          });
+        }
+      } else {
+        // Followed user left — stop following
+        useFollowStore.getState().stopFollowing();
+        setFollowedUser(null);
+        toast.info('User left the room — stopped following');
+      }
+    };
+
+    // Initial sync
+    syncViewport();
+    // Continuous sync
+    followIntervalRef.current = setInterval(syncViewport, 33); // ~30fps
+
+    return () => {
+      if (followIntervalRef.current) {
+        clearInterval(followIntervalRef.current);
+        followIntervalRef.current = null;
+      }
+    };
+  }, [provider, followingUserId, setViewport]);
+
+  // ─── Escape key to stop following ──────────────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        const store = useFollowStore.getState();
+        if (store.followingUserId) {
+          store.stopFollowing();
+          setIsFollowFromPresentation(false);
+          toast.info('Stopped following');
+        }
+        if (store.isPresenting) {
+          store.stopPresenting();
+          if (provider) {
+            provider.awareness.setLocalStateField('isPresenting', false);
+          }
+          toast.info('Stopped presenting');
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [provider]);
+
+  // ─── Cleanup presenting state on unmount ───────────────────────────────────
+  useEffect(() => {
+    return () => {
+      if (provider && useFollowStore.getState().isPresenting) {
+        provider.awareness.setLocalStateField('isPresenting', false);
+      }
+    };
+  }, [provider]);
 
   if (!displayName) {
     return (
@@ -118,18 +271,31 @@ export function RoomClient({ roomCode, initialRoomData }: RoomClientProps) {
         </div>
 
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
-          <SharePopover roomCode={roomCode} />
+          <SharePopover roomCode={roomCode} provider={provider} />
           <RoomMenu roomCode={roomCode} ydoc={ydoc} />
         </div>
       </div>
 
-      <div className="absolute bottom-10 right-6 z-50">
+      <div className="absolute bottom-10 right-6 z-50 flex flex-col gap-2 items-end">
+        <CanvasSettings />
         <ZoomControls />
       </div>
 
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50">
         <Toolbar ydoc={ydoc} undoManager={undoManager} />
       </div>
+
+      {/* Follow Mode Banner */}
+      {followingUserId && followedUser && (
+        <FollowBanner
+          followedUserName={followedUser.displayName}
+          followedUserColor={followedUser.color}
+          isPresentation={isFollowFromPresentation}
+        />
+      )}
+
+      {/* Keyboard Shortcuts Cheat Sheet */}
+      <ShortcutsDialog />
 
       {/* Connection Indicator */}
       {!isConnected && (
